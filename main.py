@@ -1,7 +1,7 @@
 """Chạy chatbot trên terminal.
 
-  uv run main.py                       hỏi đáp liên tục
-  uv run main.py "skimming là gì"      hỏi một câu
+  uv run --env-file ../../.env main.py                       hỏi đáp liên tục
+  uv run --env-file ../../.env main.py "skimming là gì"      hỏi một câu
 """
 
 import sys
@@ -14,7 +14,7 @@ def print_answer(bot, question):
     try:
         answer = bot.ask(question)
     except LlmUnavailable as error:
-        print(f"{error}\nXem cách bật và tải model ở đầu file docker-compose.yml.")
+        print(f"{error}\nXem hướng dẫn trong README.md và file .env.example ở thư mục backend.")
         return
     print(answer.text)
     for source in answer.sources:

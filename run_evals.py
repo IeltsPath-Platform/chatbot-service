@@ -1,7 +1,7 @@
 """Chấm bot bằng các câu hỏi mẫu trong evals/questions.json.
 
   uv run run_evals.py          chấm phần tìm kiếm và tra từ, không gọi AI (vài giây)
-  uv run run_evals.py --llm    chấm cả bot có gọi AI, in câu trả lời ra để đọc
+  uv run --env-file ../../.env run_evals.py --llm    chấm cả bot có gọi AI, in câu trả lời ra để đọc
 """
 
 import json
