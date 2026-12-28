@@ -24,7 +24,7 @@ Mỗi version phải chạy được và được đo bằng cùng một bộ c�
 - Không tìm thấy trong bài học thì nói không biết.
 - Chấm bằng 21 câu hỏi mẫu.
 
-Kỹ thuật: cắt bài thành đoạn, tìm theo từ khóa (BM25 tự viết), gọi model chạy trên máy qua Ollama.
+Kỹ thuật: cắt bài thành đoạn, tìm theo từ khóa (BM25 tự viết), gọi DeepSeek qua API tương thích OpenAI.
 
 Kết quả đo phần tìm kiếm và tra từ: **19/21 câu**. Hai câu trượt là điểm yếu của tìm theo từ khóa, cũng là lý do có version 2:
 
@@ -74,30 +74,37 @@ Xong khi: chạy được bằng Docker cùng các service khác và giữ đún
 
 ## Chạy thử
 
-Cần có [uv](https://docs.astral.sh/uv/) và Docker. Chạy các lệnh sau trong thư mục này.
+Cần có [uv](https://docs.astral.sh/uv/) và API key [DeepSeek](https://platform.deepseek.com/). Chạy các lệnh sau trong thư mục này.
 
-Lần đầu, bật Ollama và tải model (khoảng 3,4 GB):
-
-```bash
-docker compose up -d
-docker compose exec ollama ollama pull gemma3:4b
-```
-
-File `docker-compose.yml` mặc định dùng card NVIDIA. Máy không có thì xóa dòng `gpus: all`, model sẽ chạy bằng CPU và chậm hơn.
+Lần đầu, cài dependency:
 
 ```bash
-uv run main.py                      # hỏi đáp liên tục, gõ "thoat" để dừng
-uv run main.py "skimming là gì"     # hỏi một câu
+uv sync --locked
 ```
 
-Tra từ không cần model, chỉ câu hỏi về bài học mới cần. Muốn dùng model của dịch vụ khác có API kiểu OpenAI, làm theo hướng dẫn trong `.env.example`.
+Dùng chung một file `backend/.env` với các service khác, không tạo `.env` riêng trong `chatbot-service`. Nếu file chung chưa tồn tại, copy `backend/.env.example` thành `backend/.env`, rồi điền `DEEPSEEK_API_KEY` ở đó. File `.env` được Git bỏ qua; không ghi đè nếu đã có cấu hình của các service khác.
+
+| Biến môi trường | Giá trị mặc định | Ý nghĩa |
+| --- | --- | --- |
+| `DEEPSEEK_API_KEY` | Không có | Khóa API DeepSeek, bắt buộc khi hỏi bài học. |
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | Địa chỉ API tương thích OpenAI của DeepSeek. |
+| `DEEPSEEK_MODEL` | `deepseek-flash` | Model dùng để trả lời câu hỏi theo bài học. |
+
+Endpoint và model theo [tài liệu chính thức DeepSeek](https://api-docs.deepseek.com/). Các biến `DEEPSEEK_*` được ưu tiên hơn biến `LLM_*` tương ứng của cấu hình cũ; giá trị rỗng được bỏ qua.
+
+```bash
+uv run --env-file ../../.env main.py                      # hỏi đáp liên tục, gõ "thoat" để dừng
+uv run --env-file ../../.env main.py "skimming là gì"     # hỏi một câu
+```
+
+Tra từ không cần API key, chỉ câu hỏi về bài học mới gọi DeepSeek. Thiếu key hoặc gọi API thất bại sẽ báo lỗi tiếng Việt. Không cần chạy Docker hay tải model về máy. File `docker-compose.yml` vẫn có thể dùng riêng nếu muốn chạy Ollama qua cấu hình `LLM_*` cũ.
 
 ## Kiểm tra
 
 ```bash
 uv run pytest                 # test code, không gọi model
 uv run run_evals.py           # chấm phần tìm kiếm và tra từ, không gọi model
-uv run run_evals.py --llm     # chấm cả câu trả lời của model
+uv run --env-file ../../.env run_evals.py --llm  # chấm cả câu trả lời của DeepSeek, có sử dụng API
 ```
 
 ## Dữ liệu

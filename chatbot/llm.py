@@ -1,12 +1,12 @@
-"""Gọi model ngôn ngữ (LLM). Mặc định dùng Ollama chạy trên máy: miễn phí, không cần API key."""
+"""Gọi DeepSeek qua API tương thích OpenAI; khóa được đọc từ môi trường."""
 
 import os
 
 import openai
 
-BASE_URL = os.environ.get("LLM_BASE_URL", "http://localhost:11434/v1")
-MODEL = os.environ.get("LLM_MODEL", "gemma3:4b")
-API_KEY = os.environ.get("LLM_API_KEY", "ollama")  # Ollama không kiểm tra key
+
+def _setting(name, legacy_name, default=""):
+    return os.environ.get(name, "").strip() or os.environ.get(legacy_name, "").strip() or default
 
 
 class LlmUnavailable(Exception):
@@ -14,16 +14,22 @@ class LlmUnavailable(Exception):
 
 
 def ask_llm(instructions, question):
-    client = openai.OpenAI(base_url=BASE_URL, api_key=API_KEY, timeout=120, max_retries=1)
+    api_key = _setting("DEEPSEEK_API_KEY", "LLM_API_KEY")
+    if not api_key:
+        raise LlmUnavailable("Chưa có khóa API. Hãy điền DEEPSEEK_API_KEY trong file .env ở thư mục backend.")
+
+    base_url = _setting("DEEPSEEK_BASE_URL", "LLM_BASE_URL", "https://api.deepseek.com")
+    model = _setting("DEEPSEEK_MODEL", "LLM_MODEL", "deepseek-flash")
     try:
-        response = client.chat.completions.create(
-            model=MODEL,
-            temperature=0,  # 0: trả lời ổn định, ít "sáng tác"
-            messages=[
-                {"role": "system", "content": instructions},
-                {"role": "user", "content": question},
-            ],
-        )
+        with openai.OpenAI(base_url=base_url, api_key=api_key, timeout=120, max_retries=1) as client:
+            response = client.chat.completions.create(
+                model=model,
+                temperature=0,  # 0: trả lời ổn định, ít "sáng tác"
+                messages=[
+                    {"role": "system", "content": instructions},
+                    {"role": "user", "content": question},
+                ],
+            )
     except openai.OpenAIError as error:
-        raise LlmUnavailable(f"Không gọi được model {MODEL} tại {BASE_URL} ({type(error).__name__}).") from error
+        raise LlmUnavailable("Không gọi được AI. Hãy kiểm tra kết nối, cấu hình API và hạn mức tài khoản.") from error
     return (response.choices[0].message.content or "").strip()
